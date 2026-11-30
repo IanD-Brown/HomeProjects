@@ -18,7 +18,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import java.util.Locale
 import kotlin.collections.forEach
 
-private typealias DayPeriod = Short
+internal typealias DayPeriod = Short
 internal typealias MeterId = Short
 internal typealias Month = Short
 
@@ -44,7 +44,7 @@ private data class InterimMeterMonthUsage(val meterId: MeterId = 0, val year : S
     }
 }
 
-private class ValuePair(val kwh: Double, val cost: Double, val count: Int = 1) {
+internal class ValuePair(val kwh: Double, val cost: Double, val count: Int = 1) {
     fun plus(k: Double, c: Double) : ValuePair = ValuePair(kwh + k, cost + c)
 
     fun acc(other: ValuePair) : ValuePair = ValuePair(kwh + other.kwh, cost + other.cost, other.count + 1)
@@ -174,7 +174,7 @@ internal fun FutureScreen() {
     }
 }
 
-private fun billValue(amount: Double, kWh: Double? = null) : String {
+internal fun billValue(amount: Double, kWh: Double? = null) : String {
     if (kWh != null) {
         return "£${String.format(Locale.UK, "%.2f", amount)}(${String.format(Locale.UK, "%.2f", kWh)})"
     }

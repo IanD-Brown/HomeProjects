@@ -40,7 +40,10 @@ internal fun RouteScreen(onNavigate: (Route) -> Unit) {
             modifier = Modifier.padding(padding).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(items = listOf("Meters" to Route.Meters, "Future" to Route.Future)) { (name, route) ->
+            items(items = listOf(
+                "Meters" to Route.Meters,
+                "Future" to Route.Future,
+                "Bills" to Route.BillView)) { (name, route) ->
                 ListItem(
                     headlineContent = { Text(name) },
                     modifier = Modifier.clickable {

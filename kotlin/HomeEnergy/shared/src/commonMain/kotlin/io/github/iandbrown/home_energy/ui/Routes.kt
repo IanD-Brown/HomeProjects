@@ -17,6 +17,8 @@ sealed interface Route {
     @Serializable
     data object SettingView : Route
     @Serializable
+    data object BillView : Route
+    @Serializable
     data class MeterEditor(val meter: Meter? = null) : Route
     @Serializable
     data class MeterTariffList(val meter: Meter) : Route

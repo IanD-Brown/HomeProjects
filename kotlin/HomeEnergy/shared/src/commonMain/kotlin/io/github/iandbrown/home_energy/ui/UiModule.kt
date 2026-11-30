@@ -70,6 +70,10 @@ val uiModule = module {
         SettingsEditorView { backstack.removeLastOrNull() }
     }
 
+    navigation<Route.BillView> {
+        BillUI()
+    }
+
     navigation<Route.MeterEditor> { route ->
         val backstack = LocalBackstack.current
         MeterEditorRoute(meter = route.meter, done = { backstack.removeLastOrNull() })
