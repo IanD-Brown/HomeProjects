@@ -10,6 +10,7 @@ import io.github.iandbrown.trials.database.EmailTemplate
 import io.github.iandbrown.trials.database.EmailTemplateDao
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.kotlinx.dataframe.DataFrame
+import org.jetbrains.kotlinx.dataframe.DataRow
 import org.jetbrains.kotlinx.dataframe.api.toDataFrame
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -31,7 +32,7 @@ internal fun EmailTemplateView(showEditor: (EmailTemplate?) -> Unit) {
         }
     ) { padding ->
         TrailingIconLazyVerticalGrid(padding, 3, 2) {
-            viewTextItems(listOf("Name", "To", "Subject", "", ""))
+            viewTextItems(listOf(NAME, TO, SUBJECT, "", ""))
             state.values().forEach { template ->
                 viewTextItems(listOf(template.name, template.toTemplate, template.subjectTemplate))
                 editButton { showEditor(template) }
@@ -119,11 +120,24 @@ internal fun EmailTemplateEditor(template: EmailTemplate?, done: () -> Unit) {
     }
 }
 
+private const val NAME = "Name"
+private const val TO = "To"
+private const val COPY = "Copy"
+private const val SUBJECT = "Subject"
+private const val BODY = "Body"
+
 internal fun toDataFrame(entities: List<EmailTemplate>): DataFrame<Any> =
     entities.toDataFrame {
-        "Name" from { it.name }
-        "To" from { it.toTemplate }
-        "Copy" from {it.copyTemplate}
-        "Subject" from {it.subjectTemplate}
-        "Body" from {it.bodyTemplate}
+        NAME from { it.name }
+        TO from { it.toTemplate }
+        COPY from {it.copyTemplate}
+        SUBJECT from {it.subjectTemplate}
+        BODY from {it.bodyTemplate}
     }
+
+internal fun toEmailTemplate(row: DataRow<Any?>): EmailTemplate =
+    EmailTemplate(row[NAME] as String,
+        row[TO] as String,
+        row[COPY] as String,
+        row[SUBJECT] as String,
+        row[BODY] as String)

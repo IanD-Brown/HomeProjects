@@ -13,6 +13,7 @@ import io.github.iandbrown.trials.database.YearGroup
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.kotlinx.dataframe.DataFrame
+import org.jetbrains.kotlinx.dataframe.DataRow
 import org.jetbrains.kotlinx.dataframe.api.toDataFrame
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -36,10 +37,6 @@ internal fun TeamCategoryView() {
                 } else {
                     viewModel.update(category)
                 }
-                editingCategory = null
-                isAdding = false
-            },
-            onCancel = {
                 editingCategory = null
                 isAdding = false
             }
@@ -67,27 +64,17 @@ internal fun TeamCategoryView() {
 }
 
 @Composable
-internal fun TeamCategoryEditor(
-    category: TeamCategory?,
-    onSave: (TeamCategory) -> Unit,
-    onCancel: () -> Unit
-) {
+internal fun TeamCategoryEditor(category: TeamCategory?, onSave: (TeamCategory) -> Unit) {
     var name by remember { mutableStateOf(category?.name ?: "") }
     var selectedYearGroup by remember { mutableStateOf(category?.yearGroup ?: YearGroup.FIVE) }
     var selectedGender by remember { mutableStateOf(category?.gender ?: Gender.MALE) }
     val isEditing = category != null
 
-    val yearGroupOptions = YearGroup.entries.map { it.displayName }.toImmutableList()
-    val selectedYearGroupIndex = YearGroup.entries.indexOf(selectedYearGroup)
-
-    val genderOptions = Gender.entries.map { it.displayName }.toImmutableList()
-    val selectedGenderIndex = Gender.entries.indexOf(selectedGender)
-
     val isValid = name.isNotBlank()
 
     ViewCommon(
         title = if (isEditing) "Edit Team Category" else "Add Team Category",
-        description = "Cancel editing",
+        description = "Return to Team Categories",
         bottomBar = {
             BottomBarWithButton(enabled = isValid) {
                 onSave(TeamCategory(name = name, yearGroup = selectedYearGroup, gender = selectedGender))
@@ -96,30 +83,22 @@ internal fun TeamCategoryEditor(
         confirm = { name.isNotBlank() },
         confirmAction = { onSave(TeamCategory(name = name, yearGroup = selectedYearGroup, gender = selectedGender)) }
     ) { padding ->
+        val yearGroupOptions = YearGroup.entries.map { it.displayName }.toImmutableList()
+        val selectedYearGroupIndex = YearGroup.entries.indexOf(selectedYearGroup)
+
+        val genderOptions = Gender.entries.map { it.displayName }.toImmutableList()
+        val selectedGenderIndex = Gender.entries.indexOf(selectedGender)
+
         TrailingIconLazyVerticalGrid(padding, 2, 0) {
             gridEntry(name, "Name", onValueChange = { if (!isEditing) name = it })
 
-            item { ViewText("Year Group") }
-            item {
-                DropdownList(
-                    itemList = yearGroupOptions,
-                    selectedIndex = selectedYearGroupIndex,
-                    onItemClick = { idx ->
+            gridEntry(yearGroupOptions, selectedYearGroupIndex, "Year Group") { idx ->
                         selectedYearGroup = YearGroup.entries[idx]
                     }
-                )
-            }
 
-            item { ViewText("Gender") }
-            item {
-                DropdownList(
-                    itemList = genderOptions,
-                    selectedIndex = selectedGenderIndex,
-                    onItemClick = { idx ->
+            gridEntry(genderOptions, selectedGenderIndex, "Gender") { idx ->
                         selectedGender = Gender.entries[idx]
                     }
-                )
-            }
         }
     }
 }
@@ -134,3 +113,7 @@ internal fun toDataFrame(competitions: List<TeamCategory>): DataFrame<TeamCatego
         YEAR_GROUP from { it.yearGroup }
         GENDER from {it.gender}
     }
+
+internal fun toTeamCategory(row: DataRow<Any?>): TeamCategory =
+    TeamCategory(row[NAME] as String,
+        YearGroup.valueOf(row[YEAR_GROUP] as String), Gender.valueOf(row[GENDER] as String))

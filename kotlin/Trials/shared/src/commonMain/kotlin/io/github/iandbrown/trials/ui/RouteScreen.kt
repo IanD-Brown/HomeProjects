@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsBrightness
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,15 +28,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.iandbrown.trials.database.EmailTemplateDao
-import io.github.iandbrown.trials.database.NominationDao
+import io.github.iandbrown.trials.database.NextStateDao
 import io.github.iandbrown.trials.database.StateDao
-import io.github.iandbrown.trials.database.StateWithNextStatesDao
 import io.github.iandbrown.trials.database.TeamCategoryDao
+import kotlinx.coroutines.launch
 import kotlinx.io.Buffer
 import kotlinx.io.writeString
+import org.jetbrains.kotlinx.dataframe.DataFrame
 import org.jetbrains.kotlinx.dataframe.api.at
 import org.jetbrains.kotlinx.dataframe.api.insert
+import org.jetbrains.kotlinx.dataframe.api.rows
 import org.jetbrains.kotlinx.dataframe.api.toDataFrame
+import org.jetbrains.kotlinx.dataframe.io.readJson
 import org.jetbrains.kotlinx.dataframe.io.writeJson
 import org.koin.compose.koinInject
 
@@ -63,10 +67,19 @@ internal fun RouteScreen(onNavigate: (Route) -> Unit) {
                     try {
                         setupExporter.export(buffer)
                     } catch (e: Exception) {
-                        logException("HomeScreen", e, "Export failed:")
+                        logException("RouteScreen", e, "Export failed:")
                         exception = e
                     }
                 },
+                ButtonSettings(imageVector = Icons.Default.Upload) {
+                    coroutineScope.launch {
+                        tryTransaction({
+                            it.printStackTrace()
+                            logException("RouteScreen", it, "Import failed:")
+                            exception = it
+                        }, { setupExporter.import() })
+                    }
+                }
             )
         }
     ) { padding ->
@@ -112,25 +125,49 @@ private const val NEXT_STATE = "NextState"
 private const val EMAIL_TEMPLATE = "EmailTemplate"
 
 internal data class SetupExporter(val teamCategoryDao: TeamCategoryDao,
-                             val stateDao: StateDao,
-                             val stateWithNextStatesDao: StateWithNextStatesDao,
-                             val emailTemplateDao: EmailTemplateDao,
-                             val nominationDao: NominationDao) {
+                                  val stateDao: StateDao,
+                                  val stateWithNextStatesDao: NextStateDao,
+                                  val emailTemplateDao: EmailTemplateDao) {
     suspend fun export(destination: Buffer) {
         val teamCategories = teamCategoryDao.get()
         val states = stateDao.get()
         val nextStates = stateWithNextStatesDao.get()
         val emailTemplates = emailTemplateDao.get()
-        val nominationsWithAdultDetails = nominationDao.getNominationsWithAdultDetails()
 
         val sb = StringBuilder()
         (0 until 1).toDataFrame {
             "teamCategories" from { toDataFrame(teamCategories).insert(ENTITY) { TEAM_CATEGORY }.at(0) }
-            "states" from { toDataFrame(states).insert(ENTITY) { STATE }.at(0) }
-            "nextStates" from { toDataFrame(nextStates).insert(ENTITY) {NEXT_STATE}.at(0) }
             "emailTemplates" from { toDataFrame(emailTemplates).insert(ENTITY) { EMAIL_TEMPLATE }.at(0) }
-            "nominations" from { toDataFrame(nominationsWithAdultDetails).insert(ENTITY) { "Nomination" }.at(0) }
+            "states" from { toDataFrame(states).insert(ENTITY) { STATE }.at(0) }
+            "nextStates" from { nextStatesToDataFrame(nextStates).insert(ENTITY) {NEXT_STATE}.at(0) }
         }.writeJson(sb)
         destination.writeString(sb.toString())
+    }
+
+    suspend fun import() {
+        importFromFile(
+            "json",
+            {
+                val dataFrame = DataFrame.readJson(it)
+                teamCategoryDao.deleteAll()
+                stateDao.deleteAll()
+                emailTemplateDao.deleteAll()
+                dataFrame
+            },
+            { row ->
+                for (cell in row.values()) {
+                    if (cell is DataFrame<*>) {
+                        cell.rows().forEach {
+                            when (it[ENTITY]) {
+                                TEAM_CATEGORY -> teamCategoryDao.insert(toTeamCategory(it))
+                                EMAIL_TEMPLATE -> emailTemplateDao.insert(toEmailTemplate(it))
+                                STATE -> stateDao.insert(toState(it))
+                                NEXT_STATE -> stateWithNextStatesDao.insert(toNextState(it))
+                            }
+                        }
+                    }
+                }
+            }
+        )
     }
 }

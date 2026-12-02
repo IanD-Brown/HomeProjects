@@ -14,13 +14,13 @@ import io.github.iandbrown.trials.database.NextStateDao
 import io.github.iandbrown.trials.database.State
 import io.github.iandbrown.trials.database.StateDao
 import io.github.iandbrown.trials.database.StateType
-import io.github.iandbrown.trials.database.StateWithNextStates
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import org.jetbrains.kotlinx.dataframe.DataFrame
+import org.jetbrains.kotlinx.dataframe.DataRow
 import org.jetbrains.kotlinx.dataframe.api.toDataFrame
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -186,6 +186,8 @@ internal fun StateEditor(state: State?, currentNextStates: ImmutableSet<String>,
 private const val NAME = "Name"
 private const val EMAIL = "Email"
 private const val TYPE = "Type"
+private const val FROM = "FROM"
+private const val TO = "TO"
 
 internal fun toDataFrame(entities: List<State>): DataFrame<State> =
     entities.toDataFrame {
@@ -194,15 +196,24 @@ internal fun toDataFrame(entities: List<State>): DataFrame<State> =
         TYPE from {it.type}
     }
 
-@JvmName("stateWithNextStatesToDataFrame")
-internal fun toDataFrame(entities: List<StateWithNextStates>): DataFrame<Any> {
-    val pairs = mutableListOf<Pair<String, String>>()
-    entities.forEach { entity ->
-        entity.nextStates.forEach { pairs.add(Pair(entity.state.name, it.name)) }
+internal fun nextStatesToDataFrame(entities: List<NextState>): DataFrame<Any> =
+    entities.toDataFrame {
+        FROM from {it.stateName}
+        TO from {it.nextStateName}
     }
 
-    return pairs.toDataFrame {
-        "FROM" from {it.first}
-        "TO" from {it.second}
+internal fun toState(row: DataRow<Any?>): State =
+    State(row[NAME] as String,
+        optionalString(row[EMAIL]), row[TYPE] as Int)
+
+private fun optionalString(cell: Any?): String? {
+    val content = cell as String
+
+    if (content.isBlank()) {
+        return null
     }
+    return content
 }
+
+internal fun toNextState(row: DataRow<Any?>): NextState =
+    NextState(row[FROM] as String, row[TO] as String)
