@@ -11,7 +11,7 @@ abstract class BaseDaySolverTest<P1, P2>(
 ) {
     @Test
     fun testPart1_whenTestDataLoaded() {
-        loadTestData()
+        loadTestData(1)
         assertEquals(testData1, solver.calcPart1())
     }
 
@@ -24,7 +24,7 @@ abstract class BaseDaySolverTest<P1, P2>(
 
     @Test
     fun testPart2_whenTestDataLoaded() {
-        loadTestData()
+        loadTestData(2)
         assertEquals(testData2, solver.calcPart2())
     }
 
@@ -35,5 +35,5 @@ abstract class BaseDaySolverTest<P1, P2>(
         assertEquals(resourceData2, solver.calcPart2())
     }
 
-    abstract fun loadTestData()
+    abstract fun loadTestData(part: Int)
 }

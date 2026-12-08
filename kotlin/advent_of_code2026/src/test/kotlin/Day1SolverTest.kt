@@ -1,7 +1,7 @@
 import org.idb.Day1Solver
 
 class Day1SolverTest : BaseDaySolverTest<Long, Long>(Day1Solver(), 186276, 122120325L, 193050, 134809948L) {
-    override fun loadTestData() {
+    override fun loadTestData(part: Int) {
         solver.loadData(
             sequenceOf(
                 "57",
