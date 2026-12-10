@@ -29,7 +29,6 @@ class Day2Solver : DaySolver<Long, Long>(2) {
             if (count != null) {
                 val calc = current
                 current = c
-//                println("$char $calc ${distance(char, calc)}")
                 result += distance(c, calc) + (count - 1) * range.length
 
             }
