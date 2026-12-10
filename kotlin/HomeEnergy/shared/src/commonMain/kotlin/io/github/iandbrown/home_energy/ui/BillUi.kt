@@ -12,11 +12,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewModelScope
 import io.github.iandbrown.home_energy.database.MeterTariff
 import io.github.iandbrown.home_energy.database.RawUsage
 import io.github.iandbrown.home_energy.logic.DayDate
+import io.ktor.utils.io.core.append
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.YearMonth
+import org.jetbrains.kotlinx.dataframe.DataFrame
+import org.jetbrains.kotlinx.dataframe.api.concat
+import org.jetbrains.kotlinx.dataframe.api.toDataFrame
+import org.jetbrains.kotlinx.dataframe.io.writeCsv
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.Year
 
@@ -68,10 +74,29 @@ internal fun BillUI() {
     val tariffViewModel: MeterTariffsViewModel = koinViewModel()
     val tariffState by tariffViewModel.getState().collectAsState()
     var dayOffset by remember { mutableIntStateOf(8) }
+    val currentYear = Year.now().value
 
     ViewCommon("Monthly Bill",
-        persistentListOf(usageState, meterState, tariffState)) { paddingValues ->
-        val currentYear = Year.now().value
+        persistentListOf(usageState, meterState, tariffState),
+        bottomBar = {
+            BottomBarWithButtons(
+                exportButtonSettings(usageViewModel.viewModelScope, "bill", "csv") { buffer ->
+                    val yearUsage = YearUsage(currentYear.toShort(), usageState.values(), tariffState.values(), dayOffset)
+                    val writer = StringBuilder()
+
+                    MONTHS.indices.fold(DataFrame.emptyOf<Any?>()) {acc, monthIndex ->
+                        val monthNumber = 1 + monthIndex
+                        val days = YearMonth(currentYear, monthNumber).numberOfDays
+                        acc.concat(meterState.values().toDataFrame {
+                            "Month" from { MONTHS[monthIndex]}
+                            "Meter" from {it.name}
+                            "Amount" from { billValue(yearUsage.get(MeterMonth(it.id.toShort(), monthIndex.toShort())) + it.standingCharge * days).substring(1).trim() }
+                        })
+                    }.writeCsv(writer)
+                    buffer.append(writer.toString())
+                },
+            )
+        }) { paddingValues ->
         val yearUsage = YearUsage(currentYear.toShort(), usageState.values(), tariffState.values(), dayOffset)
 
         Column(Modifier.padding(paddingValues).fillMaxSize()) {
@@ -88,13 +113,13 @@ internal fun BillUI() {
                 viewTextItems(meterState.values().map { it.name })
                 viewTextItems(listOf("Total"))
 
-                for (month in MONTHS) {
-                    val monthNumber = 1 + MONTHS.indexOf(month)
+                for (monthIndex in MONTHS.indices) {
+                    val monthNumber = 1 + monthIndex
                     val days = YearMonth(currentYear, monthNumber).numberOfDays
                     var total = 0.0
-                    viewTextItems(listOf("$month $currentYear"))
+                    viewTextItems(listOf("${MONTHS[monthIndex]} $currentYear"))
                     for ((_, _, _, standingCharge, id) in meterState.values()) {
-                        val amount = yearUsage.get(MeterMonth(id.toShort(), monthNumber.toShort())) + standingCharge * days
+                        val amount = yearUsage.get(MeterMonth(id.toShort(), monthIndex.toShort())) + standingCharge * days
                         viewTextItems(listOf(billValue(amount)))
                         total += amount
                     }

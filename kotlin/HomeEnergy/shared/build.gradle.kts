@@ -89,6 +89,14 @@ kotlin {
             implementation(libs.ktor.logging)
             implementation(libs.ktor.okhttp)
             implementation(libs.ktor.client.auth)
+
+            // Enables FileKit dialogs without Compose dependencies
+            implementation(libs.filekit.dialogs)
+
+            // dataframe
+            implementation(libs.kotlin.dataframe.core)
+            implementation(libs.kotlin.dataframe.csv)
+
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

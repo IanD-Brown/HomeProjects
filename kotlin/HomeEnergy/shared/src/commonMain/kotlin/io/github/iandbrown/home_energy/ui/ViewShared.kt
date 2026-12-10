@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -68,8 +69,14 @@ import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.dialogs.openFileSaver
+import io.github.vinceglb.filekit.sink
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.io.Buffer
 
 private val fontSize = 16.sp
 internal val textFieldHeight = 28.dp
@@ -348,6 +355,32 @@ internal data class ButtonSettings(val value : String = OK, val enabled: Boolean
 
 internal fun addButtonSettings(onClick : () -> Unit, enabled: Boolean = true) : ButtonSettings =
     ButtonSettings(imageVector = Icons.Default.Add, enabled = enabled, onClick = onClick)
+
+
+internal fun exportButtonSettings(
+    coroutineScope: CoroutineScope,
+    suggestName: String,
+    extension: String = "json",
+    transformedDataSupplier: suspend (Buffer) -> Unit
+): ButtonSettings = ButtonSettings(imageVector = Icons.Default.Download) {
+        coroutineScope.launch {
+            exportToFile(suggestName, extension, transformedDataSupplier)
+        }
+    }
+
+internal suspend fun exportToFile(
+    suggestName: String,
+    extension: String = "json",
+    transformedDataSupplier: suspend (Buffer) -> Unit
+) {
+    val file = FileKit.openFileSaver(suggestedName = suggestName, defaultExtension = extension)
+
+    if (file != null) {
+        val destination = Buffer()
+        transformedDataSupplier(destination)
+        file.sink(append = false).write(destination, destination.size)
+    }
+}
 
 @Composable
 internal fun BottomBarWithButton(value : String = OK, enabled: Boolean = true, onClick : () -> Unit) =
